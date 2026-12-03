@@ -90,26 +90,25 @@ export const createHotel = async (req, res) => {
     }
 };
 
+
 export const getHotels = async (req, res) => {
     try {
         const {
-            title,
+            search,
             minPrice,
             maxPrice,
             limit = 6,
             offset = 0
         } = req.query;
 
-        let query = "SELECT * FROM hotels";
-        let countQuery = "SELECT COUNT(*) FROM hotels";
-
         const conditions = [];
         const values = [];
 
-        if (title && title.trim()) {
-            values.push(`%${title.trim()}%`);
+        if (search && search.trim() !== "") {
+            values.push(`%${search.trim()}%`);
             conditions.push(`title ILIKE $${values.length}`);
         }
+
         if (minPrice !== undefined && minPrice !== "") {
             const min = Number(minPrice);
 
@@ -148,13 +147,6 @@ export const getHotels = async (req, res) => {
             });
         }
 
-        if (conditions.length > 0) {
-            const whereClause = " WHERE " + conditions.join(" AND ");
-            query += whereClause;
-            countQuery += whereClause;
-        }
-
-       
         const pageLimit = Number(limit);
         const pageOffset = Number(offset);
 
@@ -170,33 +162,61 @@ export const getHotels = async (req, res) => {
             });
         }
 
-     
-        const countResult = await pool.query(countQuery, values);
+        const whereClause = conditions.length
+            ? `WHERE ${conditions.join(" AND ")}`
+            : "";
 
-        
-        query += ` ORDER BY created_at DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`;
+        const countQuery = `
+            SELECT COUNT(*) 
+            FROM hotels
+            ${whereClause}
+        `;
 
-        const result = await pool.query(
-            query,
-            [...values, pageLimit, pageOffset]
+        const countResult = await pool.query(
+            countQuery,
+            values
         );
 
-        res.status(200).json({
-            message: "Hotels retrieved successfully",
-            totalHotels: Number(countResult.rows[0].count),
+        const totalHotels = Number(countResult.rows[0].count);
+
+        const dataValues = [...values];
+
+        dataValues.push(pageLimit);
+        const limitPosition = dataValues.length;
+
+        dataValues.push(pageOffset);
+        const offsetPosition = dataValues.length;
+
+        const hotelsQuery = `
+            SELECT *
+            FROM hotels
+            ${whereClause}
+            ORDER BY id DESC
+            LIMIT $${limitPosition}
+            OFFSET $${offsetPosition}
+        `;
+
+        const hotelsResult = await pool.query(
+            hotelsQuery,
+            dataValues
+        );
+
+        return res.status(200).json({
+            totalHotels,
             limit: pageLimit,
             offset: pageOffset,
-            hotels: result.rows
+            hotels: hotelsResult.rows
         });
 
     } catch (error) {
-        console.error("Error fetching hotels:", error.message);
+        console.error("Get hotels error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             message: "Failed to fetch hotels"
         });
     }
 };
+
 
 export const updateHotel = async (req, res) => {
     try {

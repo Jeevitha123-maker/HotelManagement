@@ -44,6 +44,7 @@ function HotelList() {
 
     const handleSearch = (event) => {
         event.preventDefault();
+
         setPage(1);
 
         const params = {
@@ -179,12 +180,12 @@ function HotelList() {
 
             )}
             <Helmet>
-    <title>Hotels | Hotel Management System</title>
-    <meta
-        name="description"
-        content="Browse hotels and explore hotel information."
-    />
-</Helmet>
+                 <title>Hotels | Hotel Management System</title>
+                 <meta
+                    name="description"
+                    content="Browse hotels and explore hotel information."
+                />
+            </Helmet>
         </main>
     );  
 }
